@@ -53,21 +53,14 @@ def spans(t):
                     out.add((x2,s,s+len(x2)))
             i=j+1
         else: i+=1
-    return [(v,s,e) for v,s,e in out if v and re.search(r'\d|[а-яА-Я]',v)]
+    return [(v,s,e) for v,s,e in sorted(out) if v and re.search(r'\d|[а-яА-Я]',v)]
 def load(f):
     d=pd.read_csv(f,dtype=str,keep_default_na=False)
     d['msgs']=d.payload.map(json.loads)
     return d
-if __name__=='__main__':
-    tr=load('data/train.csv')
-    hit=hitb=tot=0;miss=[]
-    for _,r in tr[tr.target!='NONE'].iterrows():
-        tot+=1
-        cb={v for m in r.msgs if not m['side'] for v,_,_ in spans(m['text'])}
-        ca={v for m in r.msgs for v,_,_ in spans(m['text'])}
-        if r.target in cb: hit+=1
-        if r.target in ca: hitb+=1
-        if r.target not in ca: miss.append((r.vertical,r.target,[m['text'][:100] for m in r.msgs if not m['side']][:4]))
-    print(hit,hitb,tot,hit/tot,hitb/tot)
-    import random;random.seed(0)
-    for x in random.sample(miss,40):print(x)
+if __name__ == '__main__':
+    train = load('data/train.csv')
+    prices = train[train.target != 'NONE']
+    hits = sum(any(v == row.target for m in row.msgs if not m['side']
+                   for v, _, _ in spans(m['text'])) for row in prices.itertuples())
+    print('Train coverage:', hits, '/', len(prices), hits / max(1, len(prices)))
